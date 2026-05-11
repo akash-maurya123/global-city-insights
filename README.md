@@ -21,7 +21,7 @@ global-city-insights/
 │   ├── .env.example        # Environment variables template
 │   └── package.json
 │
-└── frontend/               # Vanilla JS + Leaflet.js
+└── frontend/               # React JS + Leaflet.js
     ├── src/
     │   ├── app.js          # Map, markers, modals, polling, charts
     │   └── style.css       # Dark editorial design system
