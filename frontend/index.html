@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global City Insights — Live World Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>" />
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <div class="globe-icon">🌍</div>
+        <div>
+          <h1 class="header-title">GLOBAL CITY INSIGHTS</h1>
+          <p class="header-sub">Real-Time Weather · Air Quality · Currency</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="status-indicator">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Connecting...</span>
+        </div>
+        <div class="last-updated" id="lastUpdated">—</div>
+        <button class="refresh-btn" id="refreshBtn" title="Refresh data">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M1 4v6h6M23 20v-6h-6"/>
+            <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Map Container -->
+    <div class="map-wrapper">
+      <div id="map"></div>
+
+      <!-- City list sidebar -->
+      <div class="city-sidebar" id="citySidebar">
+        <div class="sidebar-header">
+          <span>10 CITIES</span>
+          <button class="sidebar-toggle" id="sidebarToggle">◀</button>
+        </div>
+        <div class="city-list" id="cityList">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Fetching live city data...</div>
+        <div class="loading-sub">Connecting to weather, AQI & currency APIs</div>
+      </div>
+    </div>
+
+    <!-- City Modal -->
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal" id="cityModal">
+        <button class="modal-close" id="modalClose">✕</button>
+
+        <!-- Modal Header -->
+        <div class="modal-header">
+          <div class="modal-city-info">
+            <div class="modal-city-flag" id="modalFlag"></div>
+            <div>
+              <h2 class="modal-city-name" id="modalCityName">—</h2>
+              <p class="modal-city-country" id="modalCityCountry">—</p>
+            </div>
+          </div>
+          <div class="modal-timestamp" id="modalTimestamp">—</div>
+        </div>
+
+        <!-- AQI Banner -->
+        <div class="aqi-banner" id="aqiBanner">
+          <div class="aqi-label">AIR QUALITY INDEX</div>
+          <div class="aqi-value-row">
+            <div class="aqi-number" id="aqiNumber">—</div>
+            <div class="aqi-category" id="aqiCategory">—</div>
+          </div>
+          <div class="aqi-bar-track">
+            <div class="aqi-bar-fill" id="aqiBarFill"></div>
+          </div>
+        </div>
+
+        <!-- Main metrics grid -->
+        <div class="metrics-grid">
+          <!-- Temperature Gauge -->
+          <div class="metric-card temp-card">
+            <div class="metric-label">TEMPERATURE</div>
+            <div class="temp-gauge-wrap">
+              <svg class="temp-gauge" viewBox="0 0 120 80">
+                <defs>
+                  <linearGradient id="tempGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" style="stop-color:#00d2ff"/>
+                    <stop offset="50%" style="stop-color:#f7971e"/>
+                    <stop offset="100%" style="stop-color:#ff4e50"/>
+                  </linearGradient>
+                </defs>
+                <!-- Arc track -->
+                <path d="M 10 70 A 50 50 0 0 1 110 70" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8" stroke-linecap="round"/>
+                <!-- Arc fill -->
+                <path id="tempArc" d="M 10 70 A 50 50 0 0 1 110 70" fill="none" stroke="url(#tempGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="157"/>
+                <!-- Needle -->
+                <line id="tempNeedle" x1="60" y1="70" x2="60" y2="30" stroke="white" stroke-width="2" stroke-linecap="round" transform="rotate(0 60 70)"/>
+                <!-- Center dot -->
+                <circle cx="60" cy="70" r="4" fill="white"/>
+              </svg>
+              <div class="temp-value" id="tempValue">—°C</div>
+              <div class="temp-feels" id="tempFeels">Feels like —°C</div>
+            </div>
+          </div>
+
+          <!-- Weather Details -->
+          <div class="metric-card weather-card">
+            <div class="metric-label">WEATHER</div>
+            <div class="weather-icon-wrap">
+              <img id="weatherIcon" src="" alt="" class="weather-icon-img" />
+              <div class="weather-desc" id="weatherDesc">—</div>
+            </div>
+            <div class="weather-details">
+              <div class="wd-row"><span>Humidity</span><strong id="humidity">—%</strong></div>
+              <div class="wd-row"><span>Pressure</span><strong id="pressure">— hPa</strong></div>
+              <div class="wd-row"><span>Wind</span><strong id="windSpeed">— m/s</strong></div>
+            </div>
+          </div>
+
+          <!-- Currency -->
+          <div class="metric-card currency-card">
+            <div class="metric-label">CURRENCY VS ₹ INR</div>
+            <div class="currency-main">
+              <div class="currency-code" id="currencyCode">—</div>
+              <div class="currency-name" id="currencyName">—</div>
+            </div>
+            <div class="currency-rate-box">
+              <div class="rate-item">
+                <span class="rate-label">1 <span id="currCode1">—</span> =</span>
+                <span class="rate-value" id="rateToINR">— INR</span>
+              </div>
+              <div class="rate-item">
+                <span class="rate-label">1 INR =</span>
+                <span class="rate-value" id="rateFromINR">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Population -->
+          <div class="metric-card pop-card">
+            <div class="metric-label">POPULATION</div>
+            <div class="pop-value" id="popValue">—</div>
+            <div class="pop-bar-wrap">
+              <div class="pop-bar" id="popBar"></div>
+            </div>
+            <div class="pop-label-sm">City metro area</div>
+          </div>
+        </div>
+
+        <!-- Full Data Table -->
+        <div class="data-table-section">
+          <div class="table-title">ALL METRICS</div>
+          <table class="data-table" id="dataTable">
+            <thead>
+              <tr><th>Metric</th><th>Value</th><th>Unit</th></tr>
+            </thead>
+            <tbody id="dataTableBody">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Historical Chart -->
+        <div class="chart-section">
+          <div class="chart-title">7-DAY TREND</div>
+          <div class="chart-tabs">
+            <button class="chart-tab active" data-type="temperature">Temperature</button>
+            <button class="chart-tab" data-type="aqi">AQI</button>
+          </div>
+          <div class="chart-container">
+            <canvas id="trendChart"></canvas>
+          </div>
+          <div class="chart-no-data" id="chartNoData" style="display:none">
+            No historical data yet. Data accumulates over time.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Toast -->
+    <div class="toast" id="errorToast">
+      <span id="toastMsg">Error fetching data</span>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- App -->
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>
